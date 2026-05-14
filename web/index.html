@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Voice Cloner — 声音克隆工具</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎤 ESP32 Voice Cloner</h1>
+            <p class="subtitle">录 10 秒 → 克隆声音 → 部署到你的 AI 助手</p>
+        </header>
+
+        <div class="main-card">
+            <!-- Step 1: 录音 -->
+            <section class="step" id="step-record">
+                <div class="step-header">
+                    <span class="step-num">1</span>
+                    <h2>录制声音</h2>
+                </div>
+                <p class="step-desc">说出一些自然的话，10-15 秒即可。尽量安静、语速自然。</p>
+                <div class="recorder">
+                    <button id="btn-record" class="btn btn-record">
+                        <span id="record-icon">🎙️</span>
+                        <span id="record-text">开始录制</span>
+                    </button>
+                    <div class="timer" id="timer">00:00</div>
+                </div>
+                <div class="waveform" id="waveform">
+                    <canvas id="waveform-canvas"></canvas>
+                </div>
+                <div class="audio-preview" id="audio-preview" style="display:none;">
+                    <audio id="audio-playback" controls></audio>
+                </div>
+            </section>
+
+            <div class="divider"></div>
+
+            <!-- Step 2: 提交克隆 -->
+            <section class="step" id="step-clone">
+                <div class="step-header">
+                    <span class="step-num">2</span>
+                    <h2>克隆声音</h2>
+                </div>
+                <p class="step-desc">给你的声音起个名字，点击克隆。</p>
+                <div class="clone-form">
+                    <input type="text" id="voice-name" placeholder="例如：我的声音" value="我的声音">
+                    <select id="provider-select">
+                        <option value="cosyvoice">CosyVoice（推荐）</option>
+                        <option value="fishspeech">FishSpeech（开源）</option>
+                    </select>
+                    <button id="btn-clone" class="btn btn-clone" disabled>
+                        <span>🧬</span> 克隆声音
+                    </button>
+                </div>
+                <div class="loading" id="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p>正在克隆声音...</p>
+                </div>
+            </section>
+
+            <div class="divider"></div>
+
+            <!-- Step 3: 结果 -->
+            <section class="step" id="step-result">
+                <div class="step-header">
+                    <span class="step-num">3</span>
+                    <h2>部署到 ESP32</h2>
+                </div>
+                <div class="result-card" id="result-card" style="display:none;">
+                    <div class="result-icon">✅</div>
+                    <h3 id="result-name"></h3>
+                    <div class="result-details">
+                        <div class="detail-row">
+                            <span class="detail-label">声音 ID</span>
+                            <code id="result-id"></code>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">克隆引擎</span>
+                            <span id="result-provider"></span>
+                        </div>
+                    </div>
+
+                    <div class="config-section">
+                        <h4>📋 配置文件</h4>
+                        <pre id="config-preview"></pre>
+                        <button id="btn-download" class="btn btn-small">
+                            ⬇️ 下载 voice_profile.json
+                        </button>
+                    </div>
+
+                    <div class="deploy-instructions">
+                        <h4>📖 部署到 xiaozhi-esp32</h4>
+                        <ol>
+                            <li>将下载的 <code>voice_profile.json</code> 放到 xiaozhi-esp32-server 的 <code>data/voices/</code> 目录</li>
+                            <li>修改 <code>config.yaml</code>：<code>tts.type: cosyvoice</code>，<code>tts.voice_id: <span id="deploy-id"></span></code></li>
+                            <li>重启服务器</li>
+                            <li>对 ESP32 说"你好小智" → 你的声音回来了</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>💡 没有 API KEY？项目提供 mock 模式，可预览完整流程。
+            <br>配置环境变量 <code>COSYVOICE_API_KEY</code> 启用真实克隆。</p>
+            <p class="footer-links">
+                <a href="https://github.com/Liwuyuee/esp32-voice-cloner" target="_blank">GitHub</a> ·
+                <a href="http://localhost:8000/docs" target="_blank">API 文档</a>
+            </p>
+        </footer>
+    </div>
+
+    <script src="recorder.js"></script>
+</body>
+</html>

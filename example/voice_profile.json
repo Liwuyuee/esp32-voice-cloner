@@ -1,0 +1,19 @@
+{
+    "voice_profile_version": "1.0",
+    "voice_id": "cosyvoice_my_custom_voice",
+    "voice_name": "我的自定义声音",
+    "provider": "cosyvoice",
+    "model": "cosyvoice-v1",
+    "cloned": true,
+    "parameters": {
+        "speed": 1.0,
+        "pitch": 1.0,
+        "volume": 1.0
+    },
+    "xiaozhi_server_config": {
+        "tts_type": "cosyvoice",
+        "cosyvoice_voice_id": "cosyvoice_my_custom_voice",
+        "description": "通过 ESP32 Voice Cloner 克隆的声音"
+    },
+    "notes": "将本文件放到 xiaozhi-esp32-server 的 data/voices/ 目录下"
+}
