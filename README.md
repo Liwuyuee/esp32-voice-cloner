@@ -1,4 +1,4 @@
-# ESP32 Voice Cloner 🎤→🤖
+# ESP32 Voice Cloner 🎤→🤖(仍然处于开发阶段)
 
 **给你的 ESP32 AI 伴侣换声音——录 10 秒，克隆，部署，搞定。**
 
