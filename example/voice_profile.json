@@ -1,19 +1,22 @@
 {
-    "voice_profile_version": "1.0",
-    "voice_id": "cosyvoice_my_custom_voice",
-    "voice_name": "我的自定义声音",
-    "provider": "cosyvoice",
-    "model": "cosyvoice-v1",
-    "cloned": true,
-    "parameters": {
-        "speed": 1.0,
-        "pitch": 1.0,
-        "volume": 1.0
-    },
-    "xiaozhi_server_config": {
-        "tts_type": "cosyvoice",
-        "cosyvoice_voice_id": "cosyvoice_my_custom_voice",
-        "description": "通过 ESP32 Voice Cloner 克隆的声音"
-    },
-    "notes": "将本文件放到 xiaozhi-esp32-server 的 data/voices/ 目录下"
+  "voice_profile_version": "2.0",
+  "voice_id": "a1b2c3d4",
+  "voice_name": "我的声音",
+  "provider": "siliconflow",
+  "status": "ready",
+  "model": "FunAudioLLM/CosyVoice2-0.5B",
+  "remote_voice_id": "speech:my_voice:cm000example:abcdef",
+  "reference_text": "大家好，今天天气不错，很高兴能用我自己的声音和你聊天。",
+  "sample_generated": true,
+  "created_at": "2026-12-29T00:00:00+00:00",
+  "xiaozhi_server": {
+    "target_file": "data/.config.yaml",
+    "selected_tts_module": "CosyVoiceSiliconflow",
+    "config_yaml": "selected_module:\n  TTS: CosyVoiceSiliconflow\n\nTTS:\n  CosyVoiceSiliconflow:\n    type: siliconflow\n    model: \"FunAudioLLM/CosyVoice2-0.5B\"\n    voice: \"speech:my_voice:cm000example:abcdef\"\n    output_dir: tmp/\n    access_token: \"你的硅基流动API密钥\"\n    response_format: wav\n",
+    "deploy_steps": [
+      "将下方 YAML 片段粘贴到 xiaozhi-esp32-server 的 data/.config.yaml 中。",
+      "将 access_token 替换为你自己的硅基流动 API Key（本工具不会把你的密钥写入导出文件）。",
+      "重启 xiaozhi-esp32-server，并将 K2 固件的 OTA/后端地址指向该自建服务器即可生效。"
+    ]
+  }
 }

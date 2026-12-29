@@ -3,117 +3,209 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ESP32 Voice Cloner — 声音克隆工具</title>
-    <link rel="stylesheet" href="style.css">
+    <title>ESP32 Voice Cloner — 小智声音克隆工具</title>
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>🎤 ESP32 Voice Cloner</h1>
-            <p class="subtitle">录 10 秒 → 克隆声音 → 部署到你的 AI 助手</p>
+            <h1>ESP32 Voice Cloner</h1>
+            <p class="subtitle">浏览器直录标准 WAV · 真实克隆与当场试听 · 一键导出 <code>xiaozhi-esp32-server</code> 配置</p>
+            <div class="status-bar" id="status-bar">
+                <span class="status-pill" id="pill-sf">硅基流动: 检测中...</span>
+                <span class="status-pill" id="pill-fs">FishSpeech: 检测中...</span>
+                <span class="status-pill" id="pill-ffmpeg">ffmpeg: 检测中...</span>
+            </div>
         </header>
 
-        <div class="main-card">
-            <!-- Step 1: 录音 -->
+        <div class="notice-banner">
+            <strong>提示：</strong>若你的小智设备目前使用官方云端（<code>api.tenclass.net</code>），本工具生成的配置无法直接导入官方后台；
+            你可以在本机先完成<strong>克隆与试听</strong>，未来切换自建 <code>xiaozhi-esp32-server</code> 时直接粘贴 <code>data/.config.yaml</code> 即可生效。
+        </div>
+
+        <main class="main-card">
+            <!-- Step 1: 录音或上传 -->
             <section class="step" id="step-record">
                 <div class="step-header">
                     <span class="step-num">1</span>
-                    <h2>录制声音</h2>
+                    <h2>录制或上传参考音频</h2>
                 </div>
-                <p class="step-desc">说出一些自然的话，10-15 秒即可。尽量安静、语速自然。</p>
-                <div class="recorder">
-                    <button id="btn-record" class="btn btn-record">
+                <p class="step-desc">推荐在安静环境下录制 5–15 秒清晰人声。浏览器端直接输出 24 kHz 单声道 16-bit WAV，无需安装 ffmpeg。</p>
+
+                <div class="recorder-controls">
+                    <button id="btn-record" class="btn btn-record" type="button">
                         <span id="record-icon">🎙️</span>
-                        <span id="record-text">开始录制</span>
+                        <span id="record-text">开始录制 WAV</span>
                     </button>
+                    <label class="btn btn-secondary file-label" for="file-upload">
+                        <span>📂</span> 上传本地音频 (.wav/.mp3/.m4a)
+                    </label>
+                    <input type="file" id="file-upload" accept=".wav,.mp3,.m4a,.ogg,.flac,.webm,audio/*" hidden>
                     <div class="timer" id="timer">00:00</div>
                 </div>
-                <div class="waveform" id="waveform">
+
+                <div class="drop-zone" id="drop-zone">
+                    拖拽音频文件到这里，或点击上方按钮录音 / 选择文件
+                </div>
+
+                <div class="waveform">
                     <canvas id="waveform-canvas"></canvas>
                 </div>
+
+                <div class="audio-meta" id="audio-meta" style="display:none;"></div>
                 <div class="audio-preview" id="audio-preview" style="display:none;">
                     <audio id="audio-playback" controls></audio>
                 </div>
+
+                <div class="field-group">
+                    <label for="reference-text">参考音频对应的文字（用于声学对齐，请尽量与录音一致）</label>
+                    <textarea id="reference-text" rows="2">大家好，今天天气不错，很高兴能用我自己的声音和你聊天。</textarea>
+                </div>
             </section>
 
             <div class="divider"></div>
 
-            <!-- Step 2: 提交克隆 -->
+            <!-- Step 2: 克隆参数 -->
             <section class="step" id="step-clone">
                 <div class="step-header">
                     <span class="step-num">2</span>
-                    <h2>克隆声音</h2>
+                    <h2>选择克隆引擎并生成音色</h2>
                 </div>
-                <p class="step-desc">给你的声音起个名字，点击克隆。</p>
-                <div class="clone-form">
-                    <input type="text" id="voice-name" placeholder="例如：我的声音" value="我的声音">
-                    <select id="provider-select">
-                        <option value="cosyvoice">CosyVoice（推荐）</option>
-                        <option value="fishspeech">FishSpeech（开源）</option>
-                    </select>
-                    <button id="btn-clone" class="btn btn-clone" disabled>
-                        <span>🧬</span> 克隆声音
-                    </button>
+
+                <div class="form-grid">
+                    <div class="field-group">
+                        <label for="voice-name">音色名称</label>
+                        <input type="text" id="voice-name" placeholder="例如：我的声音" value="我的声音">
+                    </div>
+                    <div class="field-group">
+                        <label for="provider-select">克隆引擎</label>
+                        <select id="provider-select">
+                            <option value="siliconflow">硅基流动 CosyVoice2（免 GPU，推荐）</option>
+                            <option value="fishspeech">FishSpeech 本地服务（需 GPU）</option>
+                            <option value="mock">演示预览模式（不调 API，仅看流程）</option>
+                        </select>
+                    </div>
                 </div>
+
+                <div class="provider-panel" id="panel-siliconflow">
+                    <div class="field-group">
+                        <label for="sf-api-key">硅基流动 API Key（可选，留空则读取后端 <code>.env</code> 中的 <code>SILICONFLOW_API_KEY</code>）</label>
+                        <input type="password" id="sf-api-key" placeholder="sk-...（仅本次请求使用，不落盘、不写入导出配置）" autocomplete="off">
+                    </div>
+                    <p class="field-hint">支持免公网图床直接上传本地 WAV，生成音色 URI 后立即合成试听音频。</p>
+                </div>
+
+                <div class="provider-panel" id="panel-fishspeech" style="display:none;">
+                    <div class="form-grid">
+                        <div class="field-group">
+                            <label for="fs-api-base">FishSpeech 服务地址</label>
+                            <input type="text" id="fs-api-base" value="http://127.0.0.1:8080" placeholder="http://127.0.0.1:8080">
+                        </div>
+                        <div class="field-group">
+                            <label for="fs-api-key">API Key（可选，留空表示无鉴权）</label>
+                            <input type="password" id="fs-api-key" placeholder="可选" autocomplete="off">
+                        </div>
+                    </div>
+                    <p class="field-hint">请先在本地 GPU 启动 FishSpeech 的 <code>tools/api_server.py</code>，后端将直接调用 <code>/v1/tts</code> 进行零样本克隆试听。</p>
+                </div>
+
+                <div class="provider-panel" id="panel-mock" style="display:none;">
+                    <p class="field-hint">演示预览模式仅校验录音并演示导出真实格式的 YAML 配置，不会请求任何外部接口，也不会生成试听音频。</p>
+                </div>
+
+                <div class="field-group">
+                    <label for="sample-text">克隆完成后立即试听的句子</label>
+                    <input type="text" id="sample-text" value="你好，我是你的小智语音助手，现在我已经用上克隆后的声音啦。">
+                </div>
+
+                <div class="error-box" id="error-box" style="display:none;"></div>
+
+                <button id="btn-clone" class="btn btn-clone" type="button" disabled>
+                    <span>🧬</span> 开始克隆并生成试听
+                </button>
+
                 <div class="loading" id="loading" style="display:none;">
                     <div class="spinner"></div>
-                    <p>正在克隆声音...</p>
+                    <p id="loading-text">正在上传参考音频并合成试听...</p>
                 </div>
             </section>
 
             <div class="divider"></div>
 
-            <!-- Step 3: 结果 -->
+            <!-- Step 3: 试听与导出 -->
             <section class="step" id="step-result">
                 <div class="step-header">
                     <span class="step-num">3</span>
-                    <h2>部署到 ESP32</h2>
+                    <h2>试听效果 & 导出小智配置</h2>
                 </div>
+                <p class="step-desc" id="result-placeholder">完成第 2 步后，这里会展示克隆试听播放器与可复制的 <code>data/.config.yaml</code> 配置片段。</p>
+
                 <div class="result-card" id="result-card" style="display:none;">
-                    <div class="result-icon">✅</div>
-                    <h3 id="result-name"></h3>
-                    <div class="result-details">
-                        <div class="detail-row">
-                            <span class="detail-label">声音 ID</span>
-                            <code id="result-id"></code>
+                    <div class="result-header">
+                        <div>
+                            <h3 id="result-name"></h3>
+                            <div class="result-badges">
+                                <span class="badge" id="result-status-badge"></span>
+                                <span class="badge badge-neutral" id="result-provider"></span>
+                                <code id="result-id"></code>
+                            </div>
                         </div>
-                        <div class="detail-row">
-                            <span class="detail-label">克隆引擎</span>
-                            <span id="result-provider"></span>
+                    </div>
+
+                    <div class="audition-box" id="audition-box">
+                        <h4>试听克隆效果</h4>
+                        <p class="field-hint" id="audition-hint">演示预览模式未连接真实 TTS 接口，切换硅基流动或 FishSpeech 后即可在线试听。</p>
+                        <audio id="sample-playback" controls style="display:none; width:100%;"></audio>
+                        <div class="resynth-row" id="resynth-row" style="display:none;">
+                            <input type="text" id="resynth-text" placeholder="输入任意一句话，再用这个音色重新合成试听">
+                            <button id="btn-resynth" class="btn btn-secondary" type="button">换一句试听</button>
                         </div>
                     </div>
 
                     <div class="config-section">
-                        <h4>📋 配置文件</h4>
+                        <div class="tabs">
+                            <button class="tab active" id="tab-yaml" type="button">data/.config.yaml（推荐）</button>
+                            <button class="tab" id="tab-json" type="button">voice_profile.json</button>
+                        </div>
                         <pre id="config-preview"></pre>
-                        <button id="btn-download" class="btn btn-small">
-                            ⬇️ 下载 voice_profile.json
-                        </button>
+                        <div class="action-row">
+                            <button id="btn-copy" class="btn btn-secondary btn-small" type="button">复制当前配置</button>
+                            <button id="btn-download-yaml" class="btn btn-secondary btn-small" type="button">下载 .yaml</button>
+                            <button id="btn-download-json" class="btn btn-secondary btn-small" type="button">下载 .json</button>
+                            <a id="btn-download-ref" class="btn btn-secondary btn-small" download>下载参考音频</a>
+                        </div>
                     </div>
 
                     <div class="deploy-instructions">
-                        <h4>📖 部署到 xiaozhi-esp32</h4>
-                        <ol>
-                            <li>将下载的 <code>voice_profile.json</code> 放到 xiaozhi-esp32-server 的 <code>data/voices/</code> 目录</li>
-                            <li>修改 <code>config.yaml</code>：<code>tts.type: cosyvoice</code>，<code>tts.voice_id: <span id="deploy-id"></span></code></li>
-                            <li>重启服务器</li>
-                            <li>对 ESP32 说"你好小智" → 你的声音回来了</li>
-                        </ol>
+                        <h4>部署到自建 xiaozhi-esp32-server</h4>
+                        <ol id="deploy-steps"></ol>
                     </div>
                 </div>
             </section>
-        </div>
+
+            <div class="divider"></div>
+
+            <!-- Step 4: 历史记录 -->
+            <section class="step" id="step-history">
+                <div class="step-header">
+                    <span class="step-num">4</span>
+                    <h2>已保存的音色记录</h2>
+                </div>
+                <div id="history-list" class="history-list">
+                    <p class="field-hint">暂无记录</p>
+                </div>
+            </section>
+        </main>
 
         <footer>
-            <p>💡 没有 API KEY？项目提供 mock 模式，可预览完整流程。
-            <br>配置环境变量 <code>COSYVOICE_API_KEY</code> 启用真实克隆。</p>
+            <p>所有临时填写的 API Key 仅在当次请求内透传给上游接口，不会保存到硬盘或导出到配置文件。</p>
             <p class="footer-links">
-                <a href="https://github.com/Liwuyuee/esp32-voice-cloner" target="_blank">GitHub</a> ·
-                <a href="http://localhost:8000/docs" target="_blank">API 文档</a>
+                <a href="https://github.com/Liwuyuee/esp32-voice-cloner" target="_blank" rel="noreferrer">GitHub</a> ·
+                <a href="/docs" target="_blank" rel="noreferrer">API 文档</a>
             </p>
         </footer>
     </div>
 
-    <script src="recorder.js"></script>
+    <script src="/recorder.js"></script>
 </body>
 </html>

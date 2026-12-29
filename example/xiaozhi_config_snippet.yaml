@@ -1,0 +1,14 @@
+# 复制到 xinnan-tech/xiaozhi-esp32-server 的 data/.config.yaml
+# 注意：下方 voice 需替换为本工具克隆完成后生成的真实音色 URI
+
+selected_module:
+  TTS: CosyVoiceSiliconflow
+
+TTS:
+  CosyVoiceSiliconflow:
+    type: siliconflow
+    model: "FunAudioLLM/CosyVoice2-0.5B"
+    voice: "speech:your_voice_name:replace_with_real_uri"
+    output_dir: tmp/
+    access_token: "你的硅基流动API密钥"
+    response_format: wav
